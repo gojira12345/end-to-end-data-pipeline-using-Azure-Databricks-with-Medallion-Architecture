@@ -1,93 +1,58 @@
-# end to end data pipeline using Azure  Databricks with Medallion Architecture
+E-commerce ETL Data Pipeline with Medallion Architecture
+This project implements an end-to-end ETL (Extract, Transform, Load) data pipeline for an e-commerce data using a Medallion Architecture on Azure and Databricks. The pipeline processes data through three distinct layers: Bronze, Silver, and Gold, each designed to progressively improve data quality and usability.
+
+Architecture
+Bronze Layer: The raw data zone. It ingests data directly from the source system with minimal transformations.
+
+Silver Layer: The validated data zone. It cleanses, validates, and enriches the Bronze data, creating a clean, enterprise-ready view.
+
+Gold Layer: The curated data zone. It creates aggregated and business-specific tables optimized for analytics and reporting.
+
+Project Flow
+Source Data Setup
+The pipeline starts with an 
+
+Azure Database for MySQL flexible server containing orders and customers tables. To enable connectivity, the database is configured with public access, and firewall rules are set to allow access from the Databricks workspace.
 
 
 
-## Getting started
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Data Lake and State Management
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
 
-## Add your files
+Azure Blob Storage containers serve as the data lake, with dedicated directories for the Bronze, Silver, and Gold layers. A 
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+timestamp_state folder is used to store the latest last_updated_at timestamp for each table, enabling an efficient incremental data loading process in the Bronze layer.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/gopalganguly13-group/end-to-end-data-pipeline-using-azure-databricks-with-medallion-architecture.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+Secret Management
+To securely handle database credentials, the project uses a 
 
-- [ ] [Set up project integrations](https://gitlab.com/gopalganguly13-group/end-to-end-data-pipeline-using-azure-databricks-with-medallion-architecture/-/settings/integrations)
+Databricks-backed secret scope, which is considered an efficient alternative to Azure Key Vault for this use case. The 
 
-## Collaborate with your team
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+databricks CLI is used to create the scope and add the MySQL credentials as key-value pairs.
 
-## Test and Deploy
 
-Use the built-in continuous integration in GitLab.
+ETL Pipeline (Bronze to Gold)
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
 
-***
+Bronze Layer: Raw data is extracted from MySQL based on the last_updated_at timestamp and appended to Delta tables. The 
 
-# Editing this README
+delta.enableChangeDataFeed option is enabled to track changes for downstream layers.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
 
-## Suggestions for a good README
+Silver Layer: This layer validates, cleanses, and enriches the data. It uses 
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Delta Lake's Change Data Feed (CDF) for incremental updates. Data quality checks are performed, and bad records are quarantined. The 
 
-## Name
-Choose a self-explaining name for your project.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+orders table is handled using a Slowly Changing Dimension Type 1 (SCD1) approach (upserting data), while the customers table uses a SCD Type 2 (SCD2) approach to maintain a history of changes.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Gold Layer: This layer creates a curated, business-friendly table by aggregating orders data and joining it with the latest customer information from the Silver layer. The final output is written to the Gold layer using the 
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+overwrite mode to ensure the data is always a fresh and complete snapshot.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Orchestration
+The entire end-to-end pipeline is automated using an Azure Data Factory (ADF) pipeline. ADF is configured with a linked service to the Databricks workspace , and three Databricks Notebook activities are linked sequentially (Bronze -> Silver -> Gold) to ensure the proper execution order. This approach automates the workflow and provides centralized monitoring
