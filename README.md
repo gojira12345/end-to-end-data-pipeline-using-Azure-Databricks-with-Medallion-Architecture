@@ -1,5 +1,5 @@
 E-commerce  Data Pipeline with Medallion Architecture
-This project implements an end-to-end ETL (Extract, Transform, Load) data pipeline for an e-commerce data using a Medallion Architecture on Azure and Databricks. The pipeline processes data through three distinct layers: Bronze, Silver, and Gold, each designed to progressively improve data quality and usability.
+This project implements an end-to-end  data pipeline for an e-commerce data using a Medallion Architecture on Azure and Databricks. The pipeline processes data through three distinct layers: Bronze, Silver, and Gold, each designed to progressively improve data quality and usability.
 
 ![alt text](Azure_Data_Architecture_Diagram.png)
 
